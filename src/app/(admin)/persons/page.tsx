@@ -8,14 +8,18 @@ export const metadata = { title: "Persons | Family Tree" };
 
 export default async function PersonsPage() {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("persons")
-    .select(
-      "id,person_type,parent_id,first_name,full_name,gender,city,phone_number,birth_date,death_date"
-    )
-    .order("full_name", { ascending: true });
+  const [{ data }, { data: cities }] = await Promise.all([
+    supabase
+      .from("persons")
+      .select(
+        "id,person_type,parent_id,first_name,full_name,gender,city_id,phone_number,birth_date,death_date"
+      )
+      .order("full_name", { ascending: true }),
+    supabase.from("cities").select("id,name"),
+  ]);
 
   const persons = (data ?? []) as Person[];
+  const cityName = new Map((cities ?? []).map((c) => [c.id, c.name]));
 
   // child counts
   const counts = new Map<string, number>();
@@ -29,7 +33,7 @@ export default async function PersonsPage() {
     first_name: p.first_name,
     full_name: p.full_name,
     gender: p.gender,
-    city: p.city,
+    city: p.city_id ? cityName.get(p.city_id) ?? null : null,
     phone_number: p.phone_number,
     birth_date: p.birth_date,
     death_date: p.death_date,
